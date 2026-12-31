@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title ~ " | " if title }}Helmet entry check</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23181a1b'/%3E%3Cpath d='M12 40a20 20 0 0 1 40 0zM7 43h50v6H7z' fill='%23ffc400'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink:#181a1b; --muted:#5b5e60; --yellow:#ffc400; --ground:#e4e4e0; --line:#c4c4be;
+    --allowed:#116b34; --blocked:#b3161b; --check:#a34700;
+    --sign:"Avenir Next Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
+    --tape:repeating-linear-gradient(-45deg,var(--ink) 0 18px,var(--yellow) 18px 36px);
+  }
+  * { box-sizing:border-box }
+  body { margin:0; min-height:100vh; font:16px/1.5 system-ui,sans-serif; color:var(--ink); background:var(--ground) }
+  .wrap { max-width:1080px; margin:auto; padding-inline:20px }
+  a:focus-visible, button:focus-visible, .drop:focus-within { outline:3px solid #0b63ce; outline-offset:3px }
+
+  header { background:var(--ink); color:#fff }
+  header .wrap { display:flex; flex-wrap:wrap; gap:10px 26px; align-items:center; padding-block:14px }
+  .brand { display:flex; align-items:center; gap:12px; margin-right:auto; color:#fff; text-decoration:none; font:700 1.6rem/1 var(--sign) }
+  .brand svg { width:42px; color:var(--yellow) }
+  nav { display:flex; flex-wrap:wrap; gap:8px 22px }
+  nav a { color:#fff; font-weight:600; text-decoration:none; padding:4px 0; border-bottom:3px solid transparent }
+  nav a:hover, nav a[aria-current] { border-color:var(--yellow) }
+  .tape { height:16px; background:var(--tape) }
+  main { padding-block:32px 56px }
+  h1, h2, .summary, button { font-family:var(--sign); font-weight:700 }
+  h1 { font-size:clamp(2.2rem,6vw,3.4rem); line-height:1.02; margin:0; text-wrap:balance }
+
+  /* Upload page: a site entrance sign */
+  .board { display:grid; grid-template-columns:5fr 7fr; background:#fff; border:4px solid var(--ink); border-radius:14px; overflow:hidden }
+  .notice { background:var(--yellow); padding:32px 28px; display:flex; flex-direction:column; gap:18px }
+  .notice svg { width:min(100%,210px); margin-bottom:auto }
+  .notice p { margin:0; font-size:1.05rem }
+  .board form { padding:28px; display:flex; flex-direction:column; gap:16px; min-width:0 }
+  .drop { position:relative; flex:1; min-height:230px; display:grid; place-content:center; justify-items:center; gap:4px; text-align:center; padding:20px; border:3px dashed #8b8e8f; border-radius:10px; background:#f6f6f3 }
+  .drop:hover, .drop.over { border-color:var(--ink); background:#fff6d1 }
+  .drop input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+  .drop strong { font-size:1.15rem }
+  .drop span { color:var(--muted) }
+  .previews { display:flex; flex-wrap:wrap; gap:8px }
+  .previews:empty { display:none }
+  .previews img { width:72px; height:72px; object-fit:cover; border-radius:6px; background:var(--ground) }
+  button { background:var(--ink); color:var(--yellow); border:0; border-radius:8px; padding:15px 24px; font-size:1.35rem; cursor:pointer }
+  button:hover { background:#34383a }
+  button:disabled { cursor:progress; color:var(--ink); background:var(--tape); background-size:200% 100% }
+  button:disabled span { background:var(--yellow); padding:2px 14px; border-radius:4px }
+  .error { margin:0 0 18px; padding:14px 18px; background:var(--blocked); color:#fff; font-weight:600; border-radius:8px }
+
+  /* Results: each worker is a safety sign */
+  .summary { display:flex; flex-wrap:wrap; gap:12px; margin:20px 0 26px; font-size:1.5rem; line-height:1.2 }
+  .summary span { flex:1 1 190px; padding:14px 18px; border-radius:10px; color:#fff; background:var(--c) }
+  .allowed { --c:var(--allowed) } .blocked { --c:var(--blocked) } .check { --c:var(--check) }
+  .cards { display:grid; grid-template-columns:repeat(2,1fr); gap:18px }
+  article { display:flex; flex-direction:column; background:#fff; border:4px solid var(--c); border-radius:14px; overflow:hidden }
+  article h2 { order:-1; display:flex; align-items:center; gap:12px; margin:-1px -1px 0; padding:12px 18px; background:var(--c); color:#fff; font-size:1.5rem; line-height:1.15 }
+  article h2 svg { width:34px; flex:none }
+  article img { width:100%; height:300px; object-fit:contain; background:#2a2d2e }
+  article div { padding:16px 20px 20px; overflow-wrap:anywhere }
+  article strong { font-size:1.12rem }
+  article p { margin:.5em 0 0 }
+  .meta { color:var(--muted); font-size:.94rem; font-variant-numeric:tabular-nums }
+  article.blocked, article.check { grid-column:1/-1; display:grid; grid-template-columns:minmax(240px,2fr) 3fr }
+  article.blocked h2, article.check h2 { grid-column:1/-1; font-size:clamp(1.6rem,4vw,2.2rem) }
+  article.blocked img, article.check img { height:100%; min-height:320px; max-height:420px }
+  article.blocked div, article.check div { grid-column:2; align-self:center; padding:24px 28px }
+  article.check:not(:has(img)) div { grid-column:1/-1 }
+  article.blocked p:not(.meta), article.check p:not(.meta) { font-size:1.1rem }
+  .actions { display:flex; flex-wrap:wrap; gap:14px; margin-top:28px }
+  .actions button { background:#fff; color:var(--blocked); border:3px solid var(--blocked); font-size:1.25rem; padding:10px 24px }
+  .actions button:hover { background:var(--blocked); color:#fff }
+  .empty { padding:36px; background:#fff; border-radius:14px; text-align:center }
+  .again { display:inline-block; padding:13px 24px; background:var(--ink); color:var(--yellow); border-radius:8px; font:700 1.25rem var(--sign); text-decoration:none }
+
+  @media (max-width:760px) {
+    .board, .cards, article.blocked, article.check { grid-template-columns:minmax(0,1fr) }
+    .notice svg { width:110px }
+    article.blocked div, article.check div { grid-column:1 }
+    article.blocked img, article.check img { height:300px; min-height:0 }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    button:disabled { animation:tape 1s linear infinite }
+    @keyframes tape { to { background-position:51px 0 } }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="helmet" viewBox="0 0 120 84">
+    <path fill="currentColor" d="M14 60C14 34 30 16 48 11v28h5V8q0-5 5-5h4q5 0 5 5v31h5V11c18 5 34 23 34 49z"/>
+    <path fill="currentColor" d="M5 65h110q3 0 3 4c0 7-7 11-16 11H18C9 80 2 76 2 69q0-4 3-4z"/>
+  </symbol>
+  <symbol id="blocked" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="5"><circle cx="20" cy="20" r="16"/><path d="M9 9l22 22"/></g></symbol>
+  <symbol id="check" viewBox="0 0 40 40"><path fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" d="M20 5l17 30H3z"/><path stroke="currentColor" stroke-width="4" d="M20 15v10m0 3v4"/></symbol>
+  <symbol id="allowed" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="5"><circle cx="20" cy="20" r="16"/><path d="M12 20l6 6 11-12"/></g></symbol>
+</svg>
+<header><div class="wrap">
+  <a class="brand" href="/"><svg viewBox="0 0 120 84" aria-hidden="true"><use href="#helmet"/></svg>Helmet entry check</a>
+  <nav><a href="/"{% if not title %} aria-current="page"{% endif %}>New check</a>
+    <a href="/log"{% if title and title != "Results" %} aria-current="page"{% endif %}>Stopped workers</a>
+    <a href="/log.csv">Download log (CSV)</a></nav>
+</div></header>
+<div class="tape"></div>
+<main class="wrap">
+{% if not title %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <div class="board">
+    <section class="notice">
+      <svg viewBox="0 0 120 84" aria-hidden="true"><use href="#helmet"/></svg>
+      <h1>No helmet, no entry</h1>
+      <p>Check every worker's photo before they enter the building.</p>
+    </section>
+    <form action="/check" method="post" enctype="multipart/form-data">
+      <div class="drop">
+        <strong id="picked">Choose worker photos</strong>
+        <span>or drop them here, JPG or PNG</span>
+        <input type="file" name="photos" accept="image/*" multiple required aria-label="Choose worker photos">
+      </div>
+      <div class="previews"></div>
+      <button><span>Check helmets</span></button>
+    </form>
+  </div>
+  <script>
+    const form = document.querySelector("form"), input = form.querySelector("input"),
+          drop = form.querySelector(".drop"), button = form.querySelector("button"),
+          previews = form.querySelector(".previews");
+    function showPicked() {
+      const files = [...input.files], n = files.length;
+      document.getElementById("picked").textContent =
+        n ? `${n} photo${n > 1 ? "s" : ""} ready to check` : "Choose worker photos";
+      previews.querySelectorAll("img").forEach(i => URL.revokeObjectURL(i.src));
+      previews.replaceChildren(...files.slice(0, 12).map(file => {
+        const img = new Image();
+        img.alt = img.title = file.name;
+        img.src = URL.createObjectURL(file);
+        return img;
+      }));
+    }
+    input.addEventListener("change", showPicked);
+    for (const type of ["dragenter", "dragover"]) drop.addEventListener(type, () => drop.classList.add("over"));
+    for (const type of ["dragleave", "drop"]) drop.addEventListener(type, () => drop.classList.remove("over"));
+    form.addEventListener("submit", () => { button.disabled = true; button.firstChild.textContent = "Checking..."; });
+    // Coming back with the browser's Back button must not leave the form locked.
+    addEventListener("pageshow", () => { button.disabled = false; button.firstChild.textContent = "Check helmets"; showPicked(); });
+  </script>
+{% else %}
+  <h1>{{ title }}</h1>
+  <p class="summary"><span class="blocked">{{ counts.blocked }} not allowed</span>
+    <span class="check">{{ counts.check }} need{{ "s" if counts.check == 1 }} a check</span>
+    {% if title == "Results" %}<span class="allowed">{{ counts.allowed }} allowed</span>{% endif %}</p>
+  {% if rows %}<div class="cards">
+  {% for r in rows %}
+  <article class="{{ r.decision }}">
+    <h2><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#{{ r.decision }}"/></svg>{{ {"blocked":"NOT ALLOWED: no helmet","check":"STOP: supervisor check needed","allowed":"ALLOWED: helmet on"}[r.decision] }}</h2>
+    {% if r.image %}<img src="/images/{{ r.image }}" alt="{{ r.worker }} in {{ r.file_name }}">{% endif %}
+    <div>
+      <strong>{{ r.file_name }}{% if r.worker != "-" %}, {{ r.worker }}{% endif %}</strong>
+      <p>{{ r.reason }}</p>
+      <p class="meta">Checked: <time>{{ r.checked_at }}</time>
+        {% if r.photo_taken_at %}<br>Photo taken: <time>{{ r.photo_taken_at }}</time>{% endif %}
+        {% if r.helmet_score is not none %}<br>Helmet score: {{ "%.2f"|format(r.helmet_score) }} (0 = no helmet, 1 = helmet){% endif %}</p>
+    </div>
+  </article>
+  {% endfor %}
+  </div>{% else %}<p class="empty">No stopped workers on record.</p>{% endif %}
+  <div class="actions">
+    <a class="again" href="/">Check more photos</a>
+    {% if rows and title != "Results" %}
+    <form action="/log/clear" method="post"
+          onsubmit="return confirm('Permanently delete all stopped and supervisor-check records and their pictures? They will also be removed from the CSV log. This cannot be undone.')">
+      <button>Clear stopped workers</button>
+    </form>
+    {% endif %}
+  </div>
+{% endif %}
+</main>
+</body>
+</html>
